@@ -35,7 +35,7 @@ test("el botón cambia el tema, se recuerda al recargar y en otras páginas", as
   await expect(html).toHaveAttribute("data-theme", "light");
 });
 
-for (const path of ["/", "/#trayectoria", "/#master-roll"]) {
+for (const path of ["/", "/#perfil", "/#master-roll"]) {
   test(`modo claro sin infracciones de accesibilidad: ${path}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
     await page.goto(path);

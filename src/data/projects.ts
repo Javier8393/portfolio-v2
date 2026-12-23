@@ -62,8 +62,8 @@ export const projects: Project[] = [
       { src: mrFichaMovil, caption: "Ficha de personaje en móvil", alt: "Nivel, vida y experiencia de Elandra Vientoalto en La cripta de Valdren" },
     ],
     summary: "Gestor de campañas y personajes para partidas de rol de mesa.",
-    problem: "Cada grupo juega con sus propias reglas. Al cambiarlas, las fichas de los personajes debían seguir al día.",
-    contribution: "Definí las reglas del juego, diseñé la base de datos y preparé el entorno de desarrollo y el plan de trabajo.",
+    problem: "Crear una aplicación para gestionar partidas de rol, desde la creación de personajes y campañas hasta el seguimiento de las estadísticas que cambian a lo largo de cada partida.",
+    contribution: "Definí las reglas del juego, diseñé la base de datos y desarrollé la aplicación, ajustando sus funcionalidades hasta conseguir la herramienta que quería utilizar en mis propias partidas.",
     stack: {
       "Frontend": ["React 19", "TypeScript", "JavaScript", "HTML", "CSS", "Tailwind CSS", "Axios", "Vite"],
       "Backend": ["Python", "Django 5.2", "Django REST Framework", "PostgreSQL"],
@@ -87,8 +87,8 @@ export const projects: Project[] = [
       { src: dawListaMovil, caption: "Pasajeros en móvil", alt: "Lista de pasajeros de la furgoneta Norte 01 con acceso a sus fichas" },
     ],
     summary: "Sistema de gestión de transporte adaptado para centros de día.",
-    problem: "Como chófer vi la necesidad de coordinar viajes de ida y vuelta en furgonetas distintas para un mismo pasajero.",
-    contribution: "Diseñé el modelo de datos y desarrollé en Symfony la asignación de trayectos y la consulta de rutas por turno.",
+    problem: "Crear una plataforma que facilitase mi trabajo como chófer, desde la asignación de vehículos hasta la organización de rutas según las necesidades de cada pasajero.",
+    contribution: "Como proyecto final de ciclo, me encargué de todo el desarrollo, desde el análisis de las necesidades y el diseño de la base de datos hasta la implementación de la aplicación con Symfony.",
     stack: {
       "Frontend": ["Twig", "HTML", "CSS", "JavaScript", "Bootstrap"],
       "Backend": ["PHP", "Symfony"],
@@ -99,7 +99,7 @@ export const projects: Project[] = [
 ];
 
 const slugs = new Set<string>();
-const reserved = new Set<string>(["inicio", "contenido", ...Object.values(sections).map(section => section.id)]);
+const reserved = new Set<string>(["inicio", "contenido", "trayectoria", ...Object.values(sections).map(section => section.id)]);
 for (const project of projects) {
   const { slug, live } = project;
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || reserved.has(slug) || slugs.has(slug)) {

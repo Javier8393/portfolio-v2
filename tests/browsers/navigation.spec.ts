@@ -4,7 +4,7 @@ test("pestañas, tecnologías y contacto en móvil", async ({ page }) => {
   await page.route("https://formspree.io/**", route => route.fulfill({ json: {} }));
   await page.goto("/#proyectos");
   await page.getByRole("tab", { name: "Master Roll" }).click();
-  const panel = page.getByRole("tabpanel");
+  const panel = page.locator("#proyectos").getByRole("tabpanel");
   await expect(panel.locator(".visual img")).toHaveCount(0);
   await panel.locator(".open-gallery").click();
   const gallery = page.getByRole("dialog");
@@ -23,4 +23,12 @@ test("pestañas, tecnologías y contacto en móvil", async ({ page }) => {
   await page.locator("form button").click();
   await expect(page.getByRole("status")).toContainText("Mensaje enviado");
   await expect(page.getByRole("status")).toBeInViewport({ ratio: 1 });
+  const nav = page.getByRole("navigation");
+  await nav.getByRole("link", { name: "Perfil" }).click();
+  await expect(page.locator("#perfil h2")).toBeInViewport();
+  await page.getByRole("tab", { name: "Tecnologías" }).click();
+  await expect(page.getByRole("list", { name: "Tecnologías" })).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "Trayectoria" })).toBeHidden();
+  await nav.getByRole("link", { name: "Inicio" }).click();
+  await expect(page.locator("h1")).toBeInViewport({ ratio: 1 });
 });

@@ -6,7 +6,7 @@
     { "source": "/proyectos/ykram", "destination": "/#ykram", "permanent": true },
     { "source": "/proyectos/master-roll", "destination": "/#master-roll", "permanent": true },
     { "source": "/proyectos/proyecto-daw", "destination": "/#proyecto-daw", "permanent": true },
-    { "source": "/trayectoria", "destination": "/#trayectoria", "permanent": true }
+    { "source": "/trayectoria", "destination": "/#perfil", "permanent": true }
   ],
   "headers": [
     {

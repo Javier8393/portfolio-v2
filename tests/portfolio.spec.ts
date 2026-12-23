@@ -102,7 +102,7 @@ test("las secciones mantienen su altura y los bloques de texto quedan agrupados"
   await page.evaluate(() => document.fonts.ready);
   const sections = await page.locator("main > section").evaluateAll(panels => panels.map(panel => {
     const bounds = panel.getBoundingClientRect();
-    const last = panel.querySelector(".links, .preferences, li:last-child p, .submit")!;
+    const last = panel.querySelector(".project:not([inert]) .links, .career, .submit")!;
     return {
       height: bounds.height,
       bottom: bounds.bottom - last.getBoundingClientRect().bottom,
@@ -112,70 +112,137 @@ test("las secciones mantienen su altura y los bloques de texto quedan agrupados"
   const header = await page.locator("header").boundingBox();
   const cv = await page.locator(".hero [data-cv]").boundingBox();
   for (const section of sections) {
+    expect(section.height).toBeGreaterThanOrEqual(viewport.height - header!.height - 1);
     expect(section.bottom).toBeGreaterThanOrEqual(24);
     if (viewport.width > 912) {
       expect(section.height).toBeCloseTo(viewport.height - header!.height, 0);
       expect(viewport.height - section.bottom).toBeCloseTo(cv!.y + cv!.height, 0);
     }
   }
-  const separators = await page.locator(".details > hr").evaluateAll(lines =>
-    lines.map(line => {
-      const rect = line.getBoundingClientRect();
-      const above = line.previousElementSibling!.getBoundingClientRect();
-      const below = line.nextElementSibling!.getBoundingClientRect();
-      return { height: rect.height, before: rect.top - above.bottom, after: below.top - rect.bottom };
-    })
-  );
-  expect(separators).toHaveLength(2);
-  for (const { height, before, after } of separators) {
-    expect(height).toBe(1);
-    expect(before + height + after).toBeGreaterThanOrEqual(20);
-    expect(before).toBeCloseTo(after, 0);
+  const history = page.locator("#perfil .history");
+  const tools = page.locator("#perfil .tools");
+  const textBox = (await history.boundingBox())!;
+  const toolsBox = (await tools.boundingBox())!;
+  if (viewport.width >= 736) {
+    expect(textBox.x + textBox.width).toBeLessThan(toolsBox.x);
+    expect(textBox.y).toBeCloseTo(toolsBox.y, 0);
+    expect(textBox.height).toBeCloseTo(toolsBox.height, 0);
+  } else {
+    await expect(history).toBeVisible();
+    await expect(tools).toBeHidden();
   }
-  expect(separators[0].before).toBeCloseTo(separators[1].before, 0);
-  const paragraphs = await page.locator(".details p + p").evaluateAll(items =>
-    items.map(p => ({
-      gap: p.getBoundingClientRect().top - p.previousElementSibling!.getBoundingClientRect().bottom,
-      margin: parseFloat(getComputedStyle(p).marginTop),
-    }))
+  const gap = await history.locator("ol li + li").evaluate(item =>
+    item.getBoundingClientRect().top - item.previousElementSibling!.querySelector("p")!.getBoundingClientRect().bottom
   );
-  expect(paragraphs).toHaveLength(2);
-  for (const { gap, margin } of paragraphs) expect(gap).toBeCloseTo(margin, 0);
-  const gaps = await page.locator(".career li + li").evaluateAll(items =>
-    items.map(item => item.getBoundingClientRect().top - item.previousElementSibling!.querySelector("p")!.getBoundingClientRect().bottom)
-  );
-  expect(gaps).toHaveLength(2);
-  for (const gap of gaps) {
-    expect(gap).toBeGreaterThanOrEqual(12);
-    expect(gap).toBeLessThanOrEqual(44);
-  }
+  expect(gap).toBeGreaterThanOrEqual(12);
+  expect(gap).toBeLessThanOrEqual(44);
 });
 
-test("perfil y trayectoria se consultan desde el mismo menú", async ({ page }) => {
-  await page.goto("/#perfil");
-  const profile = page.locator("#perfil");
-  await expect(profile.getByRole("heading", { level: 3 })).toHaveText([
-    "Tecnologías", "Cómo trabajo", "Qué busco",
-  ]);
-  await expect(profile.getByText("Navarra · Presencial · Híbrido · Remoto")).toBeVisible();
-  await expect(profile).not.toContainText("Tracasa");
+test("Perfil reúne la trayectoria y las tecnologías", async ({ page }) => {
+  await page.goto("/");
   const nav = page.getByRole("navigation");
-  await expect(nav.getByRole("link")).toHaveText(["Proyectos", "Perfil", "Trayectoria", "Contacto"]);
-  await nav.getByRole("link", { name: "Trayectoria" }).click();
-  await expect(page).toHaveURL("/#trayectoria");
-  const career = page.locator("#trayectoria");
-  await expect(career.getByRole("heading", { level: 3 })).toHaveText([
-    "Proyectos web para clientes", "Prácticas en Tracasa", "Técnico Superior en Desarrollo de Aplicaciones Web (DAW)",
+  const stacked = page.viewportSize()!.width <= 912;
+  const labels = ["Proyectos", "Perfil", "Contacto"];
+  await expect(nav.getByRole("link")).toHaveText(stacked ? ["Inicio", ...labels] : labels);
+  await nav.getByRole("link", { name: "Perfil" }).click();
+  await expect(page).toHaveURL("/#perfil");
+  const career = page.locator("#perfil");
+  const compact = page.viewportSize()!.width < 736;
+  await expect(career.getByRole("heading", { level: 3 })).toHaveText(compact ? ["Trayectoria"] : ["Trayectoria", "Tecnologías"]);
+  await expect(career.getByRole("heading", { level: 4 })).toHaveText([
+    "Proyectos web para clientes", "Técnico Superior en Desarrollo de Aplicaciones Web (DAW)",
   ]);
-  await expect(career.getByRole("link", { name: "Ykram Studio" })).toHaveAttribute("href", "#ykram");
+  await expect(career).not.toContainText(/Cómo trabajo|Qué busco|Presencial · Híbrido/);
+  if (compact) await career.getByRole("tab", { name: "Tecnologías" }).click();
+  const tech = career.getByRole("list", { name: "Tecnologías" });
+  await expect(tech.getByRole("listitem")).toHaveText([
+    "TypeScript", "JavaScript", "React", "Astro", "Next.js", "PHP", "Symfony", "Python",
+    "Django REST", "SQL", "PostgreSQL", "SQLite", "Git", "Docker", "Playwright",
+  ]);
+  await expect(tech.locator("img")).toHaveCount(15);
+  if (compact) await career.getByRole("tab", { name: "Trayectoria" }).click();
+  const training = career.getByRole("listitem").filter({ hasText: "Técnico Superior" });
+  await expect(training.getByRole("heading", { level: 5 })).toHaveText("Prácticas en Tracasa Instrumental");
+  await expect(training).toContainText("metodologías ágiles");
+  await expect(training).toContainText("AngularJS");
+  await expect(training).toContainText("SQL");
+  await expect(career).toContainText("para el ilustrador Ykram Studio");
+  await expect(career.getByRole("link", { name: /MedQara Consulting/ })).toHaveAttribute("href", "https://www.medqaraconsulting.com/");
+  await expect(career.getByRole("link", { name: "Ykram Studio ↗" })).toHaveAttribute("href", "https://ykramstudio.com");
   await expect(career.getByRole("link", { name: "Sistema de Gestión de Transporte" })).toHaveAttribute("href", "#proyecto-daw");
   await expect(page.locator("#contacto .columns > p")).toHaveText("Puedes escribirme aquí o por LinkedIn ↗.");
 });
 
-test("el enlace anterior a trayectoria lleva a la nueva sección", async ({ page }) => {
-  await page.goto("/trayectoria");
-  await expect(page).toHaveURL("/#trayectoria");
-  await expect(page.locator("#trayectoria h2")).toBeInViewport();
+test("en móvil se puede leer y alternar Perfil sin saltos ni desbordamientos", async ({ page }, info) => {
+  const sizes: Record<string, [number, number]> = {
+    movil: [375, 667], tablet: [412, 915], portatil: [440, 956], escritorio: [320, 568],
+  };
+  const [width, height] = sizes[info.project.name];
+  await page.setViewportSize({ width, height });
+  await page.goto("/#proyectos");
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.locator("html").evaluate(el => getComputedStyle(el).scrollSnapType)).toBe("none");
+  const project = page.locator("#proyectos");
+  for (const tab of await project.getByRole("tab").all()) {
+    await tab.click();
+    const panel = (await project.boundingBox())!;
+    const actions = (await project.getByRole("tabpanel").locator(".links").boundingBox())!;
+    expect(panel.y + panel.height).toBeGreaterThanOrEqual(height - 1);
+    expect(panel.y + panel.height - actions.y - actions.height).toBeCloseTo(height * .05, 0);
+    await expect(page.locator("#perfil h2")).not.toBeInViewport();
+  }
+  const profile = page.locator("#perfil");
+  await page.locator('nav [href="#perfil"]').click();
+  const tabs = profile.getByRole("tab");
+  await expect(tabs).toHaveText(["Trayectoria", "Tecnologías"]);
+  const y = (await tabs.first().boundingBox())!.y;
+  await tabs.first().focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(tabs.last()).toBeFocused();
+  await expect(tabs.last()).toHaveAttribute("aria-selected", "true");
+  await expect(profile.locator(".history")).toBeHidden();
+  expect((await tabs.first().boundingBox())!.y).toBeCloseTo(y);
+  const icons = profile.locator(".tools li");
+  const grid = await icons.evaluateAll(items => items.map(item => item.getBoundingClientRect()));
+  expect(new Set(grid.map(box => box.x)).size).toBe(3);
+  expect(new Set(grid.map(box => box.y)).size).toBe(5);
+  await expect(page.locator("#contacto h2")).not.toBeInViewport();
+  expect((await profile.boundingBox())!.height).toBeGreaterThanOrEqual(height - 64);
+  if (height >= 667) await expect(icons.last()).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => icons.evaluateAll(items =>
+    items.every(item => item.querySelector("img")!.naturalWidth > 0))).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  await page.keyboard.press("Home");
+  await expect(profile.locator(".history")).toBeVisible();
+  await page.locator('nav [href="#contacto"]').click();
+  if (height >= 667) await expect(page.locator(".submit button")).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(tabs).toHaveCount(0);
+  await expect(profile.locator(".history")).toBeVisible();
+  await expect(profile.locator(".tools")).toBeVisible();
+});
+
+test("Inicio vuelve a la presentación en móvil", async ({ page }) => {
+  await page.goto("/#contacto");
+  const home = page.getByRole("navigation").getByRole("link", { name: "Inicio" });
+  if (page.viewportSize()!.width > 912) {
+    await expect(home).toBeHidden();
+    return;
+  }
+  await home.click();
+  await expect(page).toHaveURL("/#inicio");
+  await expect(page.locator("h1")).toBeInViewport({ ratio: 1 });
+  await expect(home).toHaveAttribute("aria-current", "location");
+  await page.goBack();
+  await expect(page.locator("#contacto h2")).toBeInViewport();
+});
+
+test("los enlaces anteriores a trayectoria llevan a Perfil", async ({ page }) => {
+  for (const path of ["/trayectoria", "/#trayectoria"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL("/#perfil");
+    await expect(page.locator("#perfil .story")).toBeInViewport();
+  }
 });
 
 test("las secciones ocupan el espacio bajo el menú y se conserva el proyecto elegido", async ({ page }) => {
@@ -183,11 +250,11 @@ test("las secciones ocupan el espacio bajo el menú y se conserva el proyecto el
   const nav = page.locator("header nav");
   const theme = page.locator("header [data-theme-toggle]");
   const current = nav.locator('[aria-current="location"]');
-  await expect(page.locator("main > section:visible")).toHaveCount(4);
-  await expect(current).toHaveAttribute("href", "#proyectos");
+  await expect(page.locator("main > section:visible")).toHaveCount(3);
+  await expect(current).toHaveAttribute("href", page.viewportSize()!.width <= 912 ? "#inicio" : "#proyectos");
   await expect(page.locator("footer")).toHaveCount(0);
   await page.getByRole("tab", { name: "Master Roll" }).click();
-  for (const id of ["perfil", "trayectoria", "contacto", "proyectos"]) {
+  for (const id of ["perfil", "contacto", "proyectos"]) {
     const link = nav.locator(`[href="#${id}"]`);
     await link.click();
     await expect(link).toHaveAttribute("aria-current", "location");
@@ -206,30 +273,52 @@ test("las secciones ocupan el espacio bajo el menú y se conserva el proyecto el
   await expect(current).toHaveAttribute("href", "#proyectos");
 });
 
-test("al avanzar desde proyectos no quedan títulos cortados", async ({ page }) => {
+test("el indicador sigue al enlace activo y los títulos se conservan para lectores de pantalla", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  const nav = page.getByRole("navigation");
+  const links = nav.getByRole("link");
+  const positions = () => links.evaluateAll(items => items.map(item => item.getBoundingClientRect().left));
+  const initial = await positions();
+  const desktop = page.viewportSize()!.width > 912;
+  for (const link of await links.all()) {
+    await link.click();
+    await expect(link).toHaveAttribute("aria-current", "location");
+    await expect.poll(() => nav.evaluate(menu => {
+      const active = menu.querySelector("[aria-current]")!.getBoundingClientRect();
+      const line = menu.querySelector(".indicator")!.getBoundingClientRect();
+      return Math.max(Math.abs(line.left - active.left), Math.abs(line.right - active.right));
+    })).toBeLessThan(1);
+    expect(await positions()).toEqual(initial);
+    if (await link.getAttribute("href") === "#inicio") continue;
+    const heading = page.getByRole("heading", { name: await link.innerText(), level: 2 });
+    await expect(heading).toHaveCount(1);
+    expect(await heading.evaluate(el => el.getBoundingClientRect().height > 1)).toBe(!desktop);
+  }
+});
+
+test("al avanzar desde proyectos no queda cortado el inicio de la sección", async ({ page }) => {
   await page.goto("/#proyectos");
   await page.evaluate(() => document.fonts.ready);
   await page.mouse.move(page.viewportSize()!.width * .75, 200);
-  for (const [index, id] of ["perfil", "trayectoria", "contacto"].entries()) {
+  for (const id of ["perfil", "contacto"]) {
     if (page.viewportSize()!.width > 912) {
       await page.mouse.wheel(0, 120);
     } else {
-      // Cuando una sección es larga se puede recorrer antes de pasar a la siguiente.
-      const previous = page.locator("main > section").nth(index);
-      await previous.evaluate(el => el.scrollIntoView({ block: "end" }));
-      await page.keyboard.press("PageDown");
+      await page.locator(`nav a[href="#${id}"]`).click();
     }
     await expect.poll(() => page.locator("#" + id).evaluate(section =>
       Math.abs(section.getBoundingClientRect().top - document.querySelector("header")!.getBoundingClientRect().bottom)
     )).toBeLessThan(1);
-    await expect(page.locator("#" + id + " h2")).toBeInViewport({ ratio: 1 });
+    const first = id === "perfil" ? ".story p:first-child" : ".columns > p";
+    await expect(page.locator(`#${id} ${first}`)).toBeInViewport({ ratio: 1 });
   }
 });
 
 test("el menú sigue el scroll y permite volver a proyectos desde contacto", async ({ page }) => {
   await page.goto("/#proyectos");
   const current = page.locator("nav [aria-current]");
-  for (const id of ["perfil", "trayectoria", "contacto"]) {
+  for (const id of ["perfil", "contacto"]) {
     await page.locator(`#${id}`).evaluate(el => window.scrollBy(0, el.getBoundingClientRect().top - 100));
     await expect(current).toHaveAttribute("href", "#" + id);
     await expect(page.locator("header")).toBeInViewport({ ratio: 1 });
@@ -238,10 +327,10 @@ test("el menú sigue el scroll y permite volver a proyectos desde contacto", asy
   await expect(page.locator("form button")).toBeInViewport({ ratio: 1 });
   await page.locator('nav [href="#proyectos"]').click();
   await expect(current).toHaveAttribute("href", "#proyectos");
-  await expect(page.locator("#proyectos h2")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("tablist", { name: "Seleccionar proyecto" })).toBeInViewport({ ratio: 1 });
 });
 
-test("las fichas mantienen el tamaño y las alineaciones al cambiar de proyecto", async ({ page }) => {
+test("las fichas comparten filas en escritorio y ajustan la altura al texto en móvil", async ({ page }) => {
   await page.goto("/#proyectos");
   await page.evaluate(() => document.fonts.ready);
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -255,8 +344,19 @@ test("las fichas mantienen el tamaño y las alineaciones al cambiar de proyecto"
     const label = await button.locator("span").boundingBox();
     expect(label!.y).toBeGreaterThanOrEqual(tab!.y);
     expect(label!.y + label!.height).toBeLessThanOrEqual(tab!.y + tab!.height);
-    await expect(page.getByRole("tabpanel")).toHaveCount(1);
+    await expect(page.locator("#proyectos").getByRole("tabpanel")).toHaveCount(1);
     const card = page.getByRole("tabpanel", { name });
+    if (page.viewportSize()!.width < 736) {
+      const gap = await card.evaluate(panel => {
+        const bounds = (selector: string) => panel.querySelector(selector)!.getBoundingClientRect();
+        return [
+          bounds(".overview div + div dt").top - bounds(".overview dd").bottom,
+          bounds(".stack h3").top - bounds(".overview div + div dd").bottom,
+        ];
+      });
+      expect(gap).toEqual([12, 16]);
+      continue;
+    }
     measurements.push(await card.locator(".visual, .screen, .meta, .description, .overview, .stack, .stack h3, .links")
       .evaluateAll(elements => elements.map(el => {
         const { x, y, width, height } = el.getBoundingClientRect();
@@ -266,16 +366,14 @@ test("las fichas mantienen el tamaño y las alineaciones al cambiar de proyecto"
   for (const measurement of measurements.slice(1)) expect(measurement).toEqual(measurements[0]);
 });
 
-test("desde trayectoria se abre el proyecto elegido en la portada", async ({ page }) => {
-  await page.goto("/#trayectoria");
-  for (const { slug, title } of projects.filter(p => p.slug !== "master-roll")) {
-    await page.locator("#trayectoria").getByRole("link", { name: title }).click();
-    await expect(page).toHaveURL("/#" + slug);
-    await expect(page.getByRole("tabpanel")).toHaveAttribute("id", slug);
-    await expect(page.locator("#proyectos h2")).toBeInViewport();
-    await page.goBack();
-    await expect(page.locator("#trayectoria h2")).toBeInViewport();
-  }
+test("desde Perfil se abre la ficha del proyecto de DAW en la portada", async ({ page }) => {
+  await page.goto("/#perfil");
+  await page.locator("#perfil").getByRole("link", { name: "Sistema de Gestión de Transporte" }).click();
+  await expect(page).toHaveURL("/#proyecto-daw");
+  await expect(page.locator("#proyectos").getByRole("tabpanel")).toHaveAttribute("id", "proyecto-daw");
+  await expect(page.locator("#proyectos").getByRole("tab", { selected: true })).toBeInViewport();
+  await page.goBack();
+  await expect(page.locator("#perfil .story")).toBeInViewport();
 });
 
 test("el selector reúne todos los proyectos sin enlaces a fichas externas", async ({ page }) => {
@@ -341,7 +439,7 @@ test("el formulario envía y confirma (Formspree simulado)", async ({ page }) =>
 test("objetivos táctiles de navegación de al menos 44 px", async ({ page }) => {
   await page.goto("/");
   const small = await page
-    .locator("header a, header button, .actions a, .btn, [role=tab], [data-shot], .links a")
+    .locator("header a:visible, header button, .actions a, .btn, [role=tab], [data-shot], .links a")
     .evaluateAll((els) =>
       els
         .filter((e) => (e as HTMLElement).offsetParent)

@@ -73,6 +73,8 @@ const galleries = await Promise.all(projects.map(({ gallery }) =>
 </section>
 <ProjectGallery />
 <script>
+  import { bindTabs } from "../tabs";
+
   const work = document.querySelector<HTMLElement>(".work")!;
   const picker = work.querySelector<HTMLElement>(".picker")!;
   const tabs = [...picker.querySelectorAll("button")];
@@ -113,22 +115,8 @@ const galleries = await Promise.all(projects.map(({ gallery }) =>
   tabs.forEach((tab, i) => {
     panels[i].setAttribute("role", "tabpanel");
     panels[i].setAttribute("aria-labelledby", tab.id);
-    tab.addEventListener("click", () => select(i));
-    tab.addEventListener("keydown", event => {
-      let next: number;
-      switch (event.key) {
-        case "ArrowLeft": next = (i + tabs.length - 1) % tabs.length; break;
-        case "ArrowRight": next = (i + 1) % tabs.length; break;
-        case "Home": next = 0; break;
-        case "End": next = tabs.length - 1; break;
-        default: return;
-      }
-      event.preventDefault();
-      select(next);
-      tabs[next].focus();
-    });
   });
-
+  bindTabs(tabs, select);
   picker.hidden = false;
   show(Math.max(0, panels.findIndex(panel => "#" + panel.id === location.hash)));
   selectFromHash();
@@ -141,7 +129,7 @@ const galleries = await Promise.all(projects.map(({ gallery }) =>
 
 <style>
   .work { container: projects wide / inline-size; }
-  @media (pointer: coarse) and (max-height: 30rem) and (max-width: 57rem) {
+  @media (width < 46rem), (pointer: coarse) and (max-height: 30rem) and (max-width: 57rem) {
     .work { container-name: projects; }
   }
   .project > h3 { margin: 1.5rem 0 .75rem; }
@@ -357,8 +345,9 @@ const galleries = await Promise.all(projects.map(({ gallery }) =>
   }
   @media (max-width: 57rem) {
     @container wide (width > 30rem) {
-      .list:has(.picker:not([hidden])) { flex: none; }
+      .list:has(.picker:not([hidden])) { grid-template-rows: max-content auto repeat(3, max-content) 1fr max-content; }
       .project[role="tabpanel"] > .visual { min-height: 48cqi; }
+      .links { grid-row: 7; }
     }
   }
   @media (min-width: 95rem) and (min-height: 60rem) {
@@ -372,6 +361,15 @@ const galleries = await Promise.all(projects.map(({ gallery }) =>
     .description { margin-top: .25rem; }
     .links { margin-top: .4rem; }
   }
+  @media (width > 57rem) and (max-height: 50rem) {
+    .project[role="tabpanel"] .technologies {
+      margin-top: .4rem;
+      gap: .25rem;
+      line-height: 1.3;
+    }
+    .technologies dd { margin-top: 0; }
+    .overview { line-height: 1.4; }
+  }
   @container tabs (max-width: 37rem) {
     [role="tab"] { padding-inline: 1% 4%; gap: .7rem; font-size: clamp(.8rem, 2.85cqi, .95rem); }
   }
@@ -383,7 +381,15 @@ const galleries = await Promise.all(projects.map(({ gallery }) =>
     .meta { font-size: .75rem; }
     .description { font-size: 1rem; }
   }
-  @container projects (max-width: 30rem) {
+  @media (width < 46rem), (pointer: coarse) and (max-height: 30rem) and (max-width: 57rem) {
+    /* En móvil solo la ficha activa determina la altura del contenido. */
+    .list:has(.picker:not([hidden])), .project[role="tabpanel"] {
+      display: flex;
+      flex-direction: column;
+      flex: 1 0 auto;
+    }
+    .project[role="tabpanel"][inert] { display: none; }
+    .picker { position: relative; }
     .overview { grid-template-columns: 1fr; }
     .visual { display: none; }
     .picker:not([hidden]) ~ .project .meta {
@@ -393,7 +399,18 @@ const galleries = await Promise.all(projects.map(({ gallery }) =>
       border-radius: 0 5px 5px 5px;
     }
     .description { margin-top: .8rem; }
-    .links { font-size: clamp(.78rem, 3.8cqi, .96rem); gap: .5rem; flex-wrap: wrap; justify-content: space-between; }
+    .stack { margin-top: 1rem; }
+    .technologies { grid-template-columns: 1fr; gap: .55rem; margin-top: .55rem; }
+    .technologies dt, .technologies dd { display: inline; }
+    .technologies dt::after { content: " · "; }
+    .links {
+      margin-top: auto;
+      padding-top: .75rem;
+      font-size: clamp(.78rem, 3.8cqi, .96rem);
+      gap: .5rem;
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
     .links .live::before { display: none; }
   }
 </style>

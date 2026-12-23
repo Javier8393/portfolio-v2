@@ -26,6 +26,5 @@ export const cv = { filename, href: `/cv/${filename}` } as const;
 export const sections = {
   projects: { id: "proyectos", label: "Proyectos" },
   profile: { id: "perfil", label: "Perfil" },
-  career: { id: "trayectoria", label: "Trayectoria" },
   contact: { id: "contacto", label: "Contacto" },
 } as const;

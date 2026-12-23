@@ -5,7 +5,7 @@ import { projects } from "./catalog";
 for (const project of projects) {
   test(`galería de ${project.title} y retorno a la pestaña`, async ({ page }) => {
     await page.goto("/#" + project.slug);
-    const panel = page.getByRole("tabpanel");
+    const panel = page.locator("#proyectos").getByRole("tabpanel");
     const open = panel.locator("[data-shot]:visible");
     const compact = await panel.locator(".open-gallery").isVisible();
     await open.click();
@@ -36,7 +36,7 @@ for (const project of projects) {
 
 test("zoom, navegación y accesibilidad del visor", async ({ page }) => {
   await page.goto("/#ykram");
-  await page.getByRole("tabpanel").locator("[data-shot]:visible").first().click();
+  await page.locator("#proyectos").getByRole("tabpanel").locator("[data-shot]:visible").first().click();
   const viewer = page.getByRole("dialog");
   const image = viewer.locator(".stage img");
   await expect(image).toBeVisible();

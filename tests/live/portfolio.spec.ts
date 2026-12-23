@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 
 test("Sistema de Gestión de Transporte enlaza su repositorio desde la ficha", async ({ page }) => {
   await page.goto("/#proyecto-daw");
-  await expect(page.getByRole("tabpanel").getByRole("link", { name: /Código/ })).toHaveAttribute("href", "https://github.com/Javier8393/ProyectoDAW");
+  await expect(page.locator("#proyectos").getByRole("tabpanel").getByRole("link", { name: /Código/ })).toHaveAttribute("href", "https://github.com/Javier8393/ProyectoDAW");
 });
 
 test("el CV se descarga desde el portfolio arrancado", async ({ page }) => {

@@ -186,4 +186,13 @@ import { site } from "../../config/site";
   .status[data-kind="error"] {
     color: var(--danger);
   }
+
+  @media (width < 46rem) {
+    .status:empty { position: absolute; }
+  }
+  @media (width < 46rem) and (height <= 49rem) {
+    .field { gap: .25rem; }
+    label, .privacy { line-height: 1.35; }
+    input:not(.trap), textarea { min-height: 44px; padding: .5rem .75rem; }
+  }
 </style>

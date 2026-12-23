@@ -37,7 +37,7 @@ for (const project of projects) {
 
   test(`${project.title} muestra las tecnologías agrupadas sin salir de la portada`, async ({ page }) => {
     await page.goto("/#" + project.slug);
-    const panel = page.getByRole("tabpanel");
+    const panel = page.locator("#proyectos").getByRole("tabpanel");
     const list = panel.locator(".technologies");
     await expect(list).toBeVisible();
     await expect(panel.locator("details, summary")).toHaveCount(0);
@@ -59,14 +59,14 @@ for (const project of projects) {
   test(`la antigua URL de ${project.title} selecciona su pestaña`, async ({ page }) => {
     await page.goto("/proyectos/" + project.slug);
     await expect(page).toHaveURL("/#" + project.slug);
-    await expect(page.getByRole("tabpanel")).toHaveAttribute("id", project.slug);
-    await expect(page.locator("#proyectos h2")).toBeInViewport();
+    await expect(page.locator("#proyectos").getByRole("tabpanel")).toHaveAttribute("id", project.slug);
+    await expect(page.locator("#proyectos").getByRole("tab", { selected: true })).toBeInViewport();
   });
 }
 
 test("las pestañas admiten flechas, Inicio y Fin sin perder el foco", async ({ page }) => {
   await page.goto("/#proyectos");
-  await page.getByRole("tab", { selected: true }).focus();
+  await page.locator("#proyectos").getByRole("tab", { selected: true }).focus();
   for (const [key, index] of [["ArrowLeft", 2], ["ArrowRight", 0], ["End", 2], ["Home", 0], ["ArrowRight", 1]] as const) {
     await page.keyboard.press(key);
     const { title, tabLabel, slug } = projects[index];
@@ -76,7 +76,7 @@ test("las pestañas admiten flechas, Inicio y Fin sin perder el foco", async ({ 
     await expect(page).toHaveURL("/#" + slug);
   }
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("tabpanel").locator("[data-shot]:visible").first()).toBeFocused();
+  await expect(page.locator("#proyectos").getByRole("tabpanel").locator("[data-shot]:visible").first()).toBeFocused();
 });
 
 test("el cambio de proyecto respeta la preferencia de movimiento reducido", async ({ page }) => {

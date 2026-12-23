@@ -40,7 +40,7 @@ for (const path of ["/ruta-inexistente", "/proyectos/proyecto-inexistente"]) {
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(nested ? "/#proyectos" : "/");
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-    if (nested) await expect(page.locator("#proyectos h2")).toBeInViewport();
+    if (nested) await expect(page.getByRole("tablist", { name: "Seleccionar proyecto" })).toBeInViewport();
   });
 }
 
