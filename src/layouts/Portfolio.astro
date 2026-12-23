@@ -1,0 +1,116 @@
+---
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-sans/600.css";
+import "@fontsource/ibm-plex-sans/700.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
+import Metadata from "../components/layout/Metadata.astro";
+
+interface Props {
+  title?: string;
+  description?: string;
+  noindex?: boolean;
+}
+
+const { title, description, noindex } = Astro.props;
+---
+<!doctype html>
+<html lang="es" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <Metadata {title} {description} {noindex} />
+    <meta name="theme-color" content="#121416" />
+    <script is:inline>
+      (() => {
+        const page = document.documentElement;
+        const key = "theme";
+        page.dataset.theme = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        try {
+          const value = localStorage.getItem(key);
+          if (value === "dark" || value === "light") page.dataset.theme = value;
+        } catch {}
+        const updateColor = () => document.querySelector('meta[name="theme-color"]').content =
+          page.dataset.theme === "dark" ? "#121416" : "#fafbfc";
+        updateColor();
+        document.addEventListener("DOMContentLoaded", () => {
+          for (const button of document.querySelectorAll("[data-theme-toggle]")) {
+            const sync = () => {
+              const dark = page.dataset.theme === "dark";
+              button.setAttribute("aria-label", "Tema claro");
+              button.setAttribute("aria-pressed", String(!dark));
+              updateColor();
+            };
+            sync();
+            button.addEventListener("click", () => {
+              // Cambiar texto y fondo en el mismo fotograma mantiene el contraste.
+              page.classList.add("changing-theme");
+              page.dataset.theme = page.dataset.theme === "dark" ? "light" : "dark";
+              requestAnimationFrame(() => requestAnimationFrame(() => page.classList.remove("changing-theme")));
+              try { localStorage.setItem(key, page.dataset.theme); } catch {}
+              sync();
+            });
+          }
+        });
+      })();
+    </script>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
+
+<style is:global>
+  *, *::before, *::after { box-sizing: border-box; }
+  html {
+    --sans: "IBM Plex Sans", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", monospace;
+    --base: #121416;
+    --field: #1a1d21;
+    --text: #f3f5f7;
+    --muted: #b0b9c4;
+    --line: #343a40;
+    --line-strong: #69747f;
+    --accent: #85b4ff;
+    --ok: #81d8aa;
+    --danger: #ff9a94;
+    --radius-sm: 4px;
+    --focus: var(--accent);
+    --accent-soft: transparent;
+    --primary: #235bc8;
+    --primary-hover: #194bab;
+    font-family: var(--sans);
+    color: var(--text);
+    color-scheme: dark;
+    background: var(--base);
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 1.5rem;
+  }
+  html[data-theme="light"] {
+    --base: #fafbfc;
+    --field: white;
+    --text: #171a20;
+    --muted: #505962;
+    --line: #d7dce2;
+    --line-strong: #818a94;
+    --accent: #235bc8;
+    --ok: #18764b;
+    --danger: #b3291e;
+    color-scheme: light;
+  }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  body, h1, h2, h3, h4, p, ul, ol, figure, dl, dd { margin: 0; }
+  body { line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  astro-dev-toolbar { display: none; }
+  .changing-theme * { transition: none !important; }
+  ul, ol { padding: 0; }
+  img { display: block; max-width: 100%; height: auto; }
+  a { color: inherit; text-underline-offset: .22em; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
+  }
+</style>

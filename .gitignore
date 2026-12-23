@@ -1,0 +1,33 @@
+# Dependencias y compilaciones de Astro
+node_modules/
+.astro/
+dist/
+dist-test/
+
+# Resultados de pruebas y cobertura
+test-results/
+playwright-report/
+blob-report/
+coverage/
+
+# Variables de entorno y configuración local de Vercel
+.env
+.env.*
+!.env.example
+.vercel/
+
+# Planificación, auditorías y vistas previas locales
+/ROADMAP.md
+/auditoria-*/
+/*.local.html
+
+# Registros y archivos del sistema
+*.log
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Preferencias locales del editor
+.idea/
+.vscode/*
+!.vscode/extensions.json

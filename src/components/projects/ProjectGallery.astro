@@ -1,0 +1,218 @@
+<dialog aria-labelledby="gallery-title" class="gallery">
+  <div class="toolbar">
+    <h2 id="gallery-title"></h2>
+    <span class="count"></span>
+    <button type="button" class="zoom" aria-label="Ampliar imagen" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/><path class="plus" d="M10 7v6"/>
+      </svg>
+    </button>
+    <button type="button" class="close" aria-label="Cerrar galería" autofocus>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
+    </button>
+  </div>
+  <div class="stage">
+    <span class="message" role="status"></span>
+  </div>
+  <button type="button" class="prev" aria-label="Captura anterior">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+  </button>
+  <button type="button" class="next" aria-label="Captura siguiente">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+  </button>
+  <p class="caption" aria-live="polite" aria-atomic="true"></p>
+  <div class="dots" role="group" aria-label="Elegir captura"></div>
+</dialog>
+
+<script>
+  import { enableGestures } from "./galleryGestures";
+
+  type Slide = { url: string; caption: string; alt: string };
+  const dialog = document.querySelector<HTMLDialogElement>("dialog.gallery")!;
+  const stage = dialog.querySelector<HTMLElement>(".stage")!;
+  const message = dialog.querySelector(".message")!;
+  const dots = dialog.querySelector(".dots")!;
+  const zoom = dialog.querySelector<HTMLButtonElement>(".zoom")!;
+  const caption = dialog.querySelector(".caption")!;
+  const count = dialog.querySelector(".count")!;
+  let slides: Slide[] = [];
+  let index = 0;
+  let trigger: HTMLElement | null = null;
+  let current: HTMLImageElement | null = null;
+  const gestures = enableGestures(stage, zoom, step => show(index + step));
+
+  function show(next: number) {
+    index = (next + slides.length) % slides.length;
+    const slide = slides[index];
+    count.textContent = (index + 1) + " / " + slides.length;
+    caption.textContent = slide.caption;
+    Array.from(dots.children).forEach((dot, i) => {
+      dot.setAttribute("aria-current", String(i === index));
+    });
+
+    gestures.reset();
+    current?.remove();
+    const image = new Image();
+    current = image;
+    image.alt = slide.alt;
+    image.draggable = false;
+    message.textContent = "Cargando captura…";
+    zoom.disabled = true;
+    image.onload = () => {
+      if (current !== image) return;
+      message.textContent = "";
+      stage.append(image);
+      zoom.disabled = false;
+      const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+      if (connection?.saveData) return;
+      for (const step of [-1, 1]) {
+        const neighbor = new Image();
+        neighbor.fetchPriority = "low";
+        neighbor.src = slides[(index + step + slides.length) % slides.length].url;
+      }
+    };
+    image.onerror = () => {
+      if (current === image) message.textContent = "No se ha podido cargar esta captura.";
+    };
+    image.src = slide.url;
+  }
+
+  document.querySelector(".work")!.addEventListener("click", event => {
+    const button = (event.target as Element).closest<HTMLElement>("[data-shot]");
+    if (!button) return;
+    const panel = button.closest<HTMLElement>("[data-gallery]")!;
+    trigger = button;
+    slides = JSON.parse(panel.dataset.gallery!);
+    const first = Number(button.dataset.shot);
+    slides = [...slides.slice(first), ...slides.slice(0, first)];
+    dialog.querySelector("h2")!.textContent = panel.dataset.title!;
+    dots.replaceChildren(...slides.map((slide, i) => {
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.setAttribute("aria-label", `Captura ${i + 1} de ${slides.length}. ${slide.caption}`);
+      dot.onclick = () => show(i);
+      return dot;
+    }));
+    dialog.showModal();
+    show(0);
+  });
+
+  dialog.querySelector(".prev")!.addEventListener("click", () => show(index - 1));
+  dialog.querySelector(".next")!.addEventListener("click", () => show(index + 1));
+  dialog.querySelector(".close")!.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", event => {
+    if (event.target === dialog || (event.target === stage && !gestures.moved())) dialog.close();
+  });
+  dialog.addEventListener("keydown", event => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    switch (event.key) {
+      case "ArrowLeft": show(index - 1); break;
+      case "ArrowRight": show(index + 1); break;
+      case "Home": show(0); break;
+      case "End": show(slides.length - 1); break;
+      case "+":
+      case "=": gestures.scaleBy(1.5); break;
+      case "-": gestures.scaleBy(1 / 1.5); break;
+      case "0": gestures.reset(); break;
+      default: return;
+    }
+    event.preventDefault();
+  });
+  dialog.addEventListener("wheel", event => event.stopPropagation());
+  dialog.addEventListener("close", () => {
+    gestures.reset();
+    current?.remove();
+    current = null;
+    trigger?.focus({ preventScroll: true });
+    trigger = null;
+  });
+</script>
+
+<style>
+  :global(html:has(dialog.gallery[open])) { overflow: hidden; }
+  .gallery {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: max(1rem, env(safe-area-inset-top)) 2vw max(.75rem, env(safe-area-inset-bottom));
+    border: 0;
+    background: rgb(9 12 17 / 96%);
+    color: #f3f5f7;
+    overflow: hidden;
+    overscroll-behavior: contain;
+    grid-template-columns: minmax(44px, 5vw) minmax(0, 1fr) minmax(44px, 5vw);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+  }
+  .gallery[open] { display: grid; }
+  .gallery::backdrop { background: transparent; }
+  .toolbar {
+    grid-area: 1 / 1 / 2 / -1;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: .75rem;
+  }
+  h2 { margin: 0 auto 0 .6rem; font-size: clamp(1rem, 1.5vw, 1.35rem); font-weight: 500; line-height: 1.2; }
+  .count { color: #bdc5d0; font: .9rem var(--mono); white-space: nowrap; margin-right: .75rem; }
+  .gallery :global(button) {
+    display: grid;
+    place-items: center;
+    justify-self: center;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    padding: 0;
+    border-radius: 50%;
+    background: #ffffff0f;
+    color: inherit;
+    border: 1px solid #ffffff24;
+  }
+  .gallery :global(button:hover) { color: #a6caff; background: #ffffff1a; }
+  .gallery :global(button:focus-visible) { outline: 2px solid #a6caff; outline-offset: 1px; }
+  .gallery button:disabled { opacity: .5; }
+  svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .zoom[aria-pressed=true] .plus { display: none; }
+  .stage {
+    grid-area: 2 / 2;
+    display: grid;
+    place-items: center;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    align-self: stretch;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .message, .stage :global(img) { grid-area: 1 / 1; }
+  .stage :global(img) { max-height: 100%; max-width: 100%; width: auto; height: auto; border-radius: 4px; cursor: zoom-in; }
+  .stage[data-zoomed] :global(img) { cursor: grab; }
+  .stage[data-zoomed]:active :global(img) { cursor: grabbing; }
+  .prev { grid-area: 2 / 1; }
+  .next { grid-area: 2 / 3; }
+  .caption { grid-area: 3 / 1 / 4 / -1; margin-top: .9rem; text-align: center; font-size: 1rem; }
+  .dots { grid-area: 4 / 2; display: flex; justify-content: center; }
+  .dots :global(button) { width: 28px; height: 36px; border: 0; background: none; }
+  .dots :global(button::before) { content: ""; height: 7px; width: 7px; border-radius: 50%; background: #868e9a; }
+  .dots :global(button[aria-current=true]::before) { background: #92beff; width: 18px; border-radius: 5px; }
+  @media (max-width: 48rem) {
+    .gallery { padding-inline: .5rem; }
+    .toolbar { gap: .2rem; }
+    h2 { margin-left: .25rem; }
+    .count { font-size: .78rem; margin-right: .3rem; }
+    .stage { grid-column: 1 / -1; }
+    .prev, .next { grid-row: 4; }
+    .caption { font-size: .94rem; }
+  }
+  @media (max-height: 32rem) {
+    .gallery { padding-block: .2rem; grid-template-rows: auto minmax(0, 1fr) auto; }
+    .toolbar, .caption { margin: 0; }
+    .stage { grid-column: 2; }
+    .prev, .next { grid-row: 2; }
+    .dots { display: none; }
+  }
+</style>

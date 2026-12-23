@@ -1,0 +1,63 @@
+---
+import { profile } from "../../data/profile";
+import { projects } from "../../data/projects";
+---
+<div class="career">
+  {profile.about.map(paragraph => <p>{paragraph}</p>)}
+  <ol aria-label="Experiencia y formación">
+    {profile.background.map(entry => {
+      const project = "project" in entry && projects.find(p => p.slug === entry.project);
+      return (
+        <li>
+          <div class="entry">
+            <h3>{entry.title}</h3>
+            <span>{entry.label}</span>
+          </div>
+          <p>
+            {entry.description}
+            {project && <>{" "}<a href={"#" + project.slug}>{project.title}</a>.</>}
+          </p>
+        </li>
+      );
+    })}
+  </ol>
+</div>
+
+<style>
+  .career {
+    container-type: inline-size;
+    font-size: clamp(1rem, min(1.1vw, 1.9dvh), 1.25rem);
+    line-height: 1.5;
+    --space: clamp(.75rem, min(6dvh - 2rem, 3cqi), 2rem);
+  }
+  p { color: var(--muted); text-wrap: pretty; }
+  .career > p + p { margin-top: .65em; }
+  ol { list-style: none; margin-top: var(--space); padding-top: var(--space); border-top: 1px solid var(--line); }
+  li { position: relative; padding-left: 1.4em; }
+  li:not(:last-child) { padding-bottom: var(--space); }
+  li::before, li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: .3em;
+    transform: translateX(-50%);
+  }
+  li::before { top: .45em; width: .6em; height: .6em; border: 2px solid var(--accent); border-radius: 50%; }
+  li:not(:last-child)::after { top: 1.05em; bottom: -.45em; width: 1px; background: var(--line); }
+  .entry { display: flex; justify-content: space-between; gap: .75em; margin-bottom: .3em; }
+  h3 { font-size: 1.1em; line-height: 1.35; font-weight: 600; letter-spacing: -.025em; }
+  span { font: 500 .82em/1.5rem var(--mono); color: var(--accent); white-space: nowrap; }
+  a { color: var(--accent); font-weight: 500; text-underline-offset: .15em; }
+  @media (width > 57rem) {
+    .career { flex: 1; display: grid; }
+    ol {
+      display: grid;
+      grid-template-rows: auto auto auto max-content;
+    }
+    ol::before { content: ""; }
+  }
+  @container (max-width: 35rem) {
+    p { line-height: 1.45; }
+    span { line-height: 1.2rem; }
+    .entry { flex-direction: column-reverse; gap: .15em; }
+  }
+</style>

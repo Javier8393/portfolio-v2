@@ -1,0 +1,399 @@
+---
+import { Image, getImage } from "astro:assets";
+import { projects } from "../../data/projects";
+import { sections } from "../../config/site";
+import ProjectGallery from "./ProjectGallery.astro";
+
+const galleries = await Promise.all(projects.map(({ gallery }) =>
+  Promise.all(gallery.map(async ({ src, alt, caption }) => ({
+    url: (await getImage({ src, format: "webp", quality: 88 })).src,
+    alt, caption,
+  })))
+));
+---
+<section id={sections.projects.id} class="work" aria-labelledby="work-title">
+  <h2 id="work-title">{sections.projects.label}</h2>
+  <div class="list">
+    <div class="picker" hidden role="tablist" aria-label="Seleccionar proyecto">
+      {projects.map(p => (
+        <button type="button" role="tab" id={"tab-" + p.slug} aria-controls={p.slug} data-tone={p.tone}>
+          <svg class="tab-shape" viewBox="0 0 200 56" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 56V10Q0 0 10 0H174Q181 0 184 8L200 56" vector-effect="non-scaling-stroke" />
+          </svg>
+          <svg class="folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 19V5a1 1 0 0 1 1-1h5l2 3h8a2 2 0 0 1 2 2v2H6L3 19Z" />
+            <path d="M3 19l3-8h17l-3 8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z" />
+          </svg>
+          <span>{p.tabLabel ?? p.title}</span>
+        </button>
+      ))}
+    </div>
+    {projects.map((p, index) => (
+      <div id={p.slug} class="project" data-tone={p.tone} data-title={p.title} data-gallery={JSON.stringify(galleries[index])}>
+        <noscript><h3>{p.title}</h3></noscript>
+        <div class="visual">
+          <template>
+            <button type="button" class="screen" data-shot="0" aria-label={"Ver galería de " + p.title} aria-haspopup="dialog">
+              <Image src={p.gallery[0].src} alt={p.gallery[0].alt} widths={[440, 768, 1152]}
+                sizes="min(35vw, 42rem)" loading="eager" />
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <circle cx="10" cy="10" r="6.5" /><path d="m15 15 5 5M7 10h6m-3-3v6" />
+              </svg>
+            </button>
+          </template>
+        </div>
+        <p class="meta">{p.category} <span aria-hidden="true">/</span> {p.period}</p>
+        <p class="description">{p.summary}</p>
+        <dl class="overview">
+          <div><dt>El reto</dt><dd>{p.problem}</dd></div>
+          <div><dt>Mi aportación</dt><dd>{p.contribution}</dd></div>
+        </dl>
+        <div class="stack">
+          <h3>Tecnologías</h3>
+          <dl class="technologies">
+            {Object.entries(p.stack).map(([group, tools]) => (
+              <div><dt>{group}</dt><dd>{tools.join(", ")}</dd></div>
+            ))}
+          </dl>
+        </div>
+        <div class="links">
+          <button type="button" class="open-gallery" data-shot={Math.max(0, p.gallery.findIndex(({ src }) => src.height > src.width))} aria-haspopup="dialog">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.75"/><path d="m3 18 5-5 3 3 5-6 5 6"/>
+            </svg>
+            Ver capturas ({p.gallery.length})
+          </button>
+          <noscript>{galleries[index].map(shot => <a href={shot.url}>{shot.caption}</a>)}</noscript>
+          {p.live && <a class="live" href={p.live}>Visitar web ↗</a>}
+          <a href={p.code}>Código ↗</a>
+        </div>
+      </div>
+    ))}
+  </div>
+</section>
+<ProjectGallery />
+<script>
+  const work = document.querySelector<HTMLElement>(".work")!;
+  const picker = work.querySelector<HTMLElement>(".picker")!;
+  const tabs = [...picker.querySelectorAll("button")];
+  const panels = tabs.map(tab => document.getElementById(tab.getAttribute("aria-controls")!)!);
+
+  // El contenido de la plantilla no inicia peticiones en pantallas sin vista previa.
+  function loadPreview(panel: HTMLElement) {
+    const preview = panel.querySelector<HTMLElement>(".visual")!;
+    const template = preview.querySelector("template");
+    if (template && preview.clientWidth && !panel.inert) {
+      template.replaceWith(template.content.cloneNode(true));
+    }
+  }
+
+  function show(index: number) {
+    tabs.forEach((tab, i) => {
+      const active = i === index;
+      panels[i].inert = !active;
+      tab.tabIndex = active ? 0 : -1;
+      tab.setAttribute("aria-selected", String(active));
+    });
+    loadPreview(panels[index]);
+  }
+
+  function select(index: number) {
+    show(index);
+    history.replaceState(history.state, "", "#" + panels[index].id);
+  }
+
+  function selectFromHash() {
+    const index = panels.findIndex(panel => "#" + panel.id === location.hash);
+    if (index >= 0) {
+      show(index);
+      work.scrollIntoView();
+    }
+  }
+
+  tabs.forEach((tab, i) => {
+    panels[i].setAttribute("role", "tabpanel");
+    panels[i].setAttribute("aria-labelledby", tab.id);
+    tab.addEventListener("click", () => select(i));
+    tab.addEventListener("keydown", event => {
+      let next: number;
+      switch (event.key) {
+        case "ArrowLeft": next = (i + tabs.length - 1) % tabs.length; break;
+        case "ArrowRight": next = (i + 1) % tabs.length; break;
+        case "Home": next = 0; break;
+        case "End": next = tabs.length - 1; break;
+        default: return;
+      }
+      event.preventDefault();
+      select(next);
+      tabs[next].focus();
+    });
+  });
+
+  picker.hidden = false;
+  show(Math.max(0, panels.findIndex(panel => "#" + panel.id === location.hash)));
+  selectFromHash();
+  new ResizeObserver(() => {
+    const active = panels.find(panel => !panel.inert);
+    if (active) loadPreview(active);
+  }).observe(work);
+  window.addEventListener("hashchange", selectFromHash);
+</script>
+
+<style>
+  .work { container: projects wide / inline-size; }
+  @media (pointer: coarse) and (max-height: 30rem) and (max-width: 57rem) {
+    .work { container-name: projects; }
+  }
+  .project > h3 { margin: 1.5rem 0 .75rem; }
+  a { text-decoration: none; }
+  .meta {
+    margin-top: 1rem;
+    color: var(--muted);
+    font: .82rem/1.5 var(--mono);
+  }
+  .meta span { color: var(--accent); margin: 0 .25rem; }
+  .description { margin-top: .5rem; font-size: 1.075rem; text-wrap: pretty; }
+  .overview {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .75rem 4%;
+    margin-top: 1rem;
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+  dt { font-weight: 600; }
+  dd { color: var(--muted); margin-top: .25rem; text-wrap: pretty; }
+  .stack { margin-top: 1.25rem; }
+  .stack h3 { font-size: 1.05rem; font-weight: 600; letter-spacing: -.02em; }
+  .technologies {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .75rem 1rem;
+    margin-top: .75rem;
+    font-size: .94rem;
+    line-height: 1.4;
+  }
+  .technologies dt { font: 500 .88em/1.35 var(--mono); color: var(--accent); }
+  .technologies dd { margin-top: .15em; }
+  .links {
+    display: flex;
+    gap: clamp(1.25rem, 4cqi, 2.5rem);
+    margin-top: .75rem;
+    font-size: .96rem;
+    font-weight: 500;
+  }
+  .links a { display: flex; align-items: center; gap: .4em; min-height: 44px; }
+  .links a:first-of-type, .open-gallery { color: var(--accent); }
+  .open-gallery { display: none; align-items: center; gap: .35em; min-height: 44px; padding: 0; background: none; border: 0; }
+  .open-gallery:hover { text-decoration: underline; }
+  .picker[hidden] ~ .project .links { flex-wrap: wrap; }
+  .project[role="tabpanel"] .open-gallery { display: flex; }
+  .live::before { content: ""; width: .5em; height: .5em; border-radius: 50%; background: var(--ok); }
+  .links a:hover { color: var(--accent); text-decoration: underline; }
+
+  .project, [role="tab"] { --paper: #232a33; }
+  [data-tone="teal"] { --paper: #242d30; }
+  [data-tone="violet"] { --paper: #2a2936; }
+  :global(html[data-theme="light"]) :is(.project, [role="tab"]) { --paper: #dde4ef; }
+  :global(html[data-theme="light"]) [data-tone="teal"] { --paper: #dce5e1; }
+  :global(html[data-theme="light"]) [data-tone="violet"] { --paper: #e6e2ed; }
+
+  .picker:not([hidden]) {
+    display: flex;
+    container: tabs / inline-size;
+    grid-area: 1 / 1;
+    z-index: 1;
+    padding-right: .25rem;
+  }
+  [role="tab"] {
+    isolation: isolate;
+    position: relative;
+    flex: 0 1 14.5rem;
+    min-width: 0;
+    height: 3.6rem;
+    padding: .5rem 4% 0 2%;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: .85rem;
+    text-wrap: balance;
+    line-height: 1.1;
+    font-size: clamp(.9rem, 2.25cqi, 1.05rem);
+    font-weight: 500;
+  }
+  [role="tab"] + [role="tab"] { margin-left: -.3rem; }
+  .tab-shape {
+    position: absolute;
+    z-index: -1;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: calc(100% - .5rem);
+    overflow: visible;
+    fill: var(--field);
+    stroke: var(--line);
+  }
+  .folder { width: 1.15em; flex: none; }
+  [role="tab"]:hover { color: var(--text); }
+  [role="tab"][aria-selected="true"] {
+    z-index: 1;
+    color: var(--text);
+    font-weight: 600;
+    padding-top: 0;
+  }
+  [role="tab"][aria-selected="true"] .tab-shape { fill: var(--paper); height: calc(100% + 1px); bottom: -1px; }
+  [role="tab"][aria-selected="true"] .folder { color: var(--accent); }
+  [role="tab"][aria-selected="true"] span { transform: scale(1.1); }
+  [role="tab"]:focus-visible { z-index: 2; outline-offset: -3px; border-radius: .6rem; }
+
+  /* Las filas compartidas conservan la posición de cada elemento al cambiar de pestaña. */
+  .list:has(.picker:not([hidden])) {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: max-content repeat(4, auto) max-content;
+  }
+  .project[role="tabpanel"] {
+    display: grid;
+    grid-area: 2 / 1 / -1 / -1;
+    grid-template-columns: subgrid;
+    grid-template-rows: subgrid;
+  }
+  .picker[hidden] ~ .project { scroll-snap-align: start; }
+  .project[inert] { visibility: hidden; }
+  .project { scroll-margin-top: 10.5rem; }
+  .visual {
+    border-radius: 0 8px 8px 8px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    position: relative;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    background: var(--paper);
+  }
+  .screen {
+    position: relative;
+    flex: none;
+    width: min(100%, 200cqh);
+    max-height: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 4px;
+    box-shadow: 0 8px 18px #0003;
+    border: 0;
+    padding: 0;
+    background: var(--paper);
+    cursor: zoom-in;
+  }
+  .visual img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: inherit; }
+  .visual svg {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    padding: 6px;
+    border-radius: 50%;
+    color: white;
+    background: #101115db;
+    opacity: 0;
+  }
+  .visual button:is(:hover, :focus-visible) { box-shadow: 0 10px 24px #0006; }
+  .visual button:is(:hover, :focus-visible) svg { opacity: 1; }
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) {
+    .visual button { transition: scale .18s, box-shadow .18s; }
+    .visual button:hover { scale: 1.03; }
+    .visual svg { transition: opacity .18s; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [role="tab"] { transition: padding-top .2s, color .2s; }
+    [role="tab"] span { transition: transform .2s; }
+    .tab-shape { transition: height .2s, fill .2s; }
+    [role="tab"]:not([aria-selected="true"]):hover .tab-shape { height: calc(100% - .25rem); }
+    .project[role="tabpanel"]:not([inert]) .screen { animation: open-folder .24s ease-out; }
+    @keyframes open-folder {
+      from { opacity: .5; transform: translateY(8px) rotateX(-5deg); }
+      to { opacity: 1; transform: none; }
+    }
+  }
+  @container wide (width > 30rem) {
+    .list:has(.picker:not([hidden])) {
+      grid-template-columns: minmax(0, 1fr) clamp(11.5rem, 32cqi, 20rem);
+      column-gap: 3cqi;
+      grid-template-rows: max-content 1fr repeat(4, auto);
+    }
+    .project[role="tabpanel"] { grid-row: 1 / -1; }
+    .project[role="tabpanel"] .open-gallery { display: none; }
+    .project[role="tabpanel"] > .visual {
+      display: flex;
+      grid-area: 2 / 1;
+      container-type: size;
+      padding: 1.5dvh 4%;
+      min-height: clamp(10rem, 27dvh - 2rem, 12.5rem);
+    }
+    .project[role="tabpanel"] > .stack {
+      grid-area: 1 / 2 / 3;
+      margin-top: 0;
+      padding-top: clamp(.3rem, 3dvh - .75rem, 1rem);
+      display: flex;
+      flex-direction: column;
+    }
+    .project[role="tabpanel"] .technologies {
+      flex: 1;
+      align-content: space-around;
+      grid-template-columns: 1fr;
+      font-size: clamp(.875rem, 2.1cqi, 1.0625rem);
+      gap: clamp(.4rem, 1dvh, 1rem);
+    }
+    .meta, .description, .overview, .links { grid-column: 1 / -1; }
+    .meta { grid-row: 3; }
+    .description { grid-row: 4; }
+    .overview { grid-row: 5; }
+    .links { grid-row: 6; }
+  }
+  @media (max-width: 57rem) {
+    @container wide (width > 30rem) {
+      .list:has(.picker:not([hidden])) { flex: none; }
+      .project[role="tabpanel"] > .visual { min-height: 48cqi; }
+    }
+  }
+  @media (min-width: 95rem) and (min-height: 60rem) {
+    .description { font-size: 1.15rem; }
+    .overview { font-size: 1.075rem; }
+    .meta { font-size: .875rem; }
+    .links { font-size: 1.05rem; }
+  }
+  @media (max-height: 55rem) {
+    .meta, .overview { margin-top: .65rem; }
+    .description { margin-top: .25rem; }
+    .links { margin-top: .4rem; }
+  }
+  @container tabs (max-width: 37rem) {
+    [role="tab"] { padding-inline: 1% 4%; gap: .7rem; font-size: clamp(.8rem, 2.85cqi, .95rem); }
+  }
+  @container tabs (max-width: 28rem) {
+    [role="tab"] { height: 3.1rem; font-size: clamp(.68rem, 3.65cqi, .93rem); letter-spacing: -.025em; }
+    .folder { display: none; }
+  }
+  @container projects (max-width: 34rem) {
+    .meta { font-size: .75rem; }
+    .description { font-size: 1rem; }
+  }
+  @container projects (max-width: 30rem) {
+    .overview { grid-template-columns: 1fr; }
+    .visual { display: none; }
+    .picker:not([hidden]) ~ .project .meta {
+      margin-top: 0;
+      padding: .65rem .8rem;
+      background: var(--paper);
+      border-radius: 0 5px 5px 5px;
+    }
+    .description { margin-top: .8rem; }
+    .links { font-size: clamp(.78rem, 3.8cqi, .96rem); gap: .5rem; flex-wrap: wrap; justify-content: space-between; }
+    .links .live::before { display: none; }
+  }
+</style>

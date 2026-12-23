@@ -1,0 +1,9 @@
+---
+import { projects } from "../../data/projects";
+
+export function getStaticPaths() {
+  return projects.map(({ slug }) => ({ params: { slug } }));
+}
+
+return Astro.redirect("/#" + Astro.params.slug, 301);
+---

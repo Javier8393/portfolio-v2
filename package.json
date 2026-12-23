@@ -1,0 +1,35 @@
+{
+  "name": "porfolio-v2",
+  "type": "module",
+  "version": "2.0.0",
+  "private": true,
+  "engines": { "node": ">=24" },
+  "overrides": {
+    "svgo": {
+      "css-select": "^7.0.0",
+      "css-what": "^8.1.0"
+    }
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "check": "astro check",
+    "build": "astro check && astro build",
+    "build:test": "astro build --outDir dist-test",
+    "preview": "astro preview",
+    "test": "playwright test",
+    "test:browsers": "playwright test -c playwright.browsers.config.ts",
+    "test:live": "playwright test -c playwright.live.config.ts"
+  },
+  "dependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/sitemap": "^3.7.8",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "astro": "^7.5.2",
+    "typescript": "^5.9.3"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0"
+  }
+}

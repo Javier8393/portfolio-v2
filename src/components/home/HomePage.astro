@@ -1,0 +1,317 @@
+---
+import { Image } from "astro:assets";
+import { cv, networks, sections, site } from "../../config/site";
+import { profile } from "../../data/profile";
+import ProfileDetails from "./ProfileDetails.astro";
+import Career from "./Career.astro";
+import ThemeToggle from "../layout/ThemeToggle.astro";
+import ContactForm from "../forms/ContactForm.astro";
+import ProjectSelector from "../projects/ProjectSelector.astro";
+---
+<div class="portfolio" id="inicio">
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <div class="shell">
+    <header>
+      <nav aria-label="Secciones">
+        {Object.values(sections).map(s => <a href={"#" + s.id}>{s.label}</a>)}
+      </nav>
+      <ThemeToggle />
+    </header>
+
+    <section class="hero" aria-labelledby="profile-name">
+      <div class="intro">
+        <div class="identity">
+          <h1 id="profile-name">{site.name}</h1>
+          <Image class="portrait" src={profile.portrait} alt="" width={400} loading="eager" />
+        </div>
+        <p class="role">{profile.headline}</p>
+        <div class="bio">
+          {profile.bio.map(paragraph => <p>{paragraph}</p>)}
+        </div>
+        <address class="contact-links">
+          <a href={"tel:+34" + site.phone.replaceAll(" ", "")}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7.5 3H5a2 2 0 0 0-2 2c0 8.84 7.16 16 16 16a2 2 0 0 0 2-2v-2.5a1 1 0 0 0-.74-.97l-4.1-1.1a1 1 0 0 0-1 .3l-1.55 1.74a13 13 0 0 1-6.08-6.08l1.74-1.55a1 1 0 0 0 .3-1l-1.1-4.1A1 1 0 0 0 7.5 3Z"/>
+            </svg>
+            {site.phone}
+          </a>
+          <a href={"mailto:" + site.email}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/>
+              <path d="m3.5 6 8.5 6.5L20.5 6"/>
+            </svg>
+            {site.email}
+          </a>
+        </address>
+        <div class="actions">
+          <a class="primary" href={cv.href} download={cv.filename} data-cv>
+            Descargar CV
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>
+            </svg>
+          </a>
+          {Object.values(networks).map(n => <a href={n.href} rel="me noopener">{n.label} ↗</a>)}
+        </div>
+      </div>
+    </section>
+
+    <main id="contenido">
+      <ProjectSelector />
+      <section id={sections.profile.id} aria-labelledby="perfil-title">
+        <h2 id="perfil-title">{sections.profile.label}</h2>
+        <ProfileDetails />
+      </section>
+      <section id={sections.career.id} aria-labelledby="trayectoria-title">
+        <h2 id="trayectoria-title">{sections.career.label}</h2>
+        <Career />
+      </section>
+      <section id={sections.contact.id} aria-labelledby="contacto-title">
+        <h2 id="contacto-title">{sections.contact.label}</h2>
+        <div class="columns">
+          <p>{profile.contact} <a href={networks.linkedin.href}>{networks.linkedin.label} ↗</a>.</p>
+          <ContactForm />
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+  const portfolio = document.querySelector<HTMLElement>(".portfolio");
+  if (portfolio) {
+    const header = portfolio.querySelector("header")!;
+    const skip = portfolio.querySelector<HTMLAnchorElement>(".skip")!;
+    const links = [...header.querySelectorAll<HTMLAnchorElement>("nav a")];
+    const sections = links.map(link => document.querySelector<HTMLElement>(link.hash)!);
+    let active = -1;
+
+    function updateSection() {
+      const top = header.getBoundingClientRect().bottom;
+      const marker = top + (innerHeight - top) / 3;
+      let current = 0;
+      sections.forEach((section, index) => {
+        if (section.getBoundingClientRect().top <= marker) current = index;
+      });
+      if (current === active) return;
+      links[active]?.removeAttribute("aria-current");
+      links[current].setAttribute("aria-current", "location");
+      skip.hash = links[current].hash;
+      active = current;
+    }
+
+    updateSection();
+    // Al recorrer el historial, algunos navegadores restauran el punto de ajuste anterior.
+    window.addEventListener("hashchange", () => {
+      sections.find(section => "#" + section.id === location.hash)?.scrollIntoView();
+    });
+
+    // Una muesca de rueda puede quedarse por debajo del umbral de ajuste del navegador.
+    // Solo avanzamos desde el borde de una sección, sin saltarnos texto pendiente.
+    const hero = portfolio.querySelector<HTMLElement>(".hero")!;
+    const stackedPanels = [hero, ...sections];
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    let lastStep = 0;
+    portfolio.addEventListener("wheel", (event) => {
+      if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey || !event.cancelable || event.defaultPrevented) return;
+      if (getComputedStyle(document.documentElement).scrollSnapType === "none") return;
+      if (Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+      if (event.deltaMode === WheelEvent.DOM_DELTA_PIXEL && Math.abs(event.deltaY) < 40) return;
+      const target = event.target;
+      if (target instanceof HTMLTextAreaElement && target.scrollHeight > target.clientHeight) return;
+      const sideBySide = getComputedStyle(hero).position === "sticky";
+      if (sideBySide && target instanceof Node && hero.contains(target) && hero.scrollHeight > hero.clientHeight) return;
+
+      const panels = sideBySide ? sections : stackedPanels;
+      const direction = Math.sign(event.deltaY);
+      const edge = direction > 0 ? innerHeight : header.getBoundingClientRect().bottom;
+      const index = panels.findIndex(panel => {
+        const bounds = panel.getBoundingClientRect();
+        return Math.abs((direction > 0 ? bounds.bottom : bounds.top) - edge) < 1;
+      });
+      if (index < 0) return;
+      const next = panels[index + direction];
+      if (!next) return;
+      event.preventDefault();
+      const now = performance.now();
+      if (lastStep && now - lastStep < 250) return;
+      lastStep = now;
+      next.scrollIntoView({
+        block: direction > 0 ? "start" : "end",
+        behavior: reducedMotion.matches ? "instant" : "smooth",
+      });
+    }, { passive: false });
+    window.addEventListener("scroll", updateSection, { passive: true });
+    window.addEventListener("resize", updateSection);
+    new ResizeObserver(updateSection).observe(portfolio);
+  }
+</script>
+
+<style>
+  .portfolio {
+    --gap: clamp(2.5rem,5vw,5rem);
+    --section-top: clamp(1.25rem, 3dvh, 2rem);
+    --section-bottom: clamp(1.5rem, 5dvh, 4rem);
+    background: var(--base);
+    color: var(--text);
+    line-height: 1.55;
+    font-size: 1.0625rem;
+  }
+  .skip { position: absolute; top: -10rem; left: 1rem; padding: 1rem; background: var(--base); z-index: 4; }
+  .skip:focus { top: 0; }
+  a { text-decoration: none; }
+  a:hover { color: var(--accent); }
+  header, nav, .actions, .actions a {
+    display: flex;
+    align-items: center;
+  }
+  header {
+    grid-column: 2;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    height: var(--nav-height);
+    z-index: 3;
+    background: var(--base);
+    gap: 2rem;
+    border-bottom: 1px solid var(--line);
+  }
+  nav { gap: 2rem; font-size: 1rem; font-weight: 500; }
+  nav a { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+  h1 { font-size: min(20.5cqi, 7rem); line-height: .96; width: min-content; letter-spacing: -.065em; font-weight: 600; }
+  .role { font-size: clamp(1.25rem, 1.9vw, 1.85rem); margin-top: var(--intro-gap); line-height: 1.25; letter-spacing: -.035em; }
+  .bio, .columns > p { color: var(--muted); max-width: 52ch; }
+  .bio { margin-top: var(--intro-gap); font-size: clamp(1rem, 1.2vw, 1.125rem); text-wrap: pretty; }
+  .bio p + p { margin-top: .75em; }
+  .contact-links { display: grid; justify-items: start; margin-top: var(--intro-gap); font-size: 1rem; font-style: normal; }
+  .contact-links a { display: flex; align-items: center; gap: .7rem; min-height: 44px; }
+  .contact-links svg { color: var(--accent); }
+  .contact-links a:hover { text-decoration: underline; }
+  .actions { margin-top: var(--intro-gap); font-size: .96rem; font-weight: 500; gap: .6rem 1.1rem; flex-wrap: wrap; }
+  .actions a { min-height: 44px; }
+  .primary, .portfolio :global(.form button) {
+    padding: .68rem 1.15rem; border-radius: var(--radius-sm); border: 1px solid transparent;
+    font: 500 .95rem/1.35 var(--sans); gap: .7rem;
+  }
+  .primary, .portfolio :global(.form button) { color: white; background: var(--primary); }
+  .primary:hover, .portfolio :global(.form button:hover) { color: white; background: var(--primary-hover); }
+  .columns { flex: 1; display: grid; grid-template-rows: auto 1fr; gap: clamp(1rem, 4dvh - 1rem, 2.5rem); }
+  .columns p a { color: var(--accent); text-decoration: underline; }
+  .portfolio :global(.form) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: space-between; }
+  .portfolio :global(.form textarea) { min-height: clamp(8rem, 50dvh - 16rem, 21rem); }
+  .portfolio :global(.form > :nth-child(n+3)) { grid-column: 1 / -1; }
+
+  :global(html) {
+    --nav-height: clamp(4rem, 9dvh, 5.8125rem);
+    scroll-padding-top: var(--nav-height);
+    scroll-snap-type: y mandatory;
+  }
+  .shell {
+    /* En monitores grandes, parte del ancho adicional se reserva para los márgenes. */
+    width: min(91%, 50vw + 40rem, 110rem);
+    margin: auto;
+    display: grid;
+    grid-template-columns: 36% minmax(0, 1fr);
+    grid-template-rows: var(--nav-height) 1fr;
+    column-gap: var(--gap);
+    min-height: 100dvh;
+  }
+  nav a[aria-current] { color: var(--accent); text-decoration: underline; text-underline-offset: .35em; }
+  main { min-width: 0; }
+  main > :global(section) {
+    display: flex;
+    flex-direction: column;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    min-height: calc(100dvh - var(--nav-height));
+    padding-block: var(--section-top) var(--section-bottom);
+  }
+  main > :global(section > h2) {
+    margin-bottom: clamp(1rem, 4dvh - 1rem, 2.5rem);
+    font-size: clamp(1.8rem, 3vw, 2.25rem);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -.045em;
+  }
+  .hero {
+    --intro-gap: clamp(.65rem, 6dvh - 2rem, 2.25rem);
+    position: sticky; top: 0; grid-area: 1 / 1 / -1 / 2; height: 100dvh;
+    overflow: auto; border-right: 1px solid var(--line);
+    padding: 1rem min(3vw, 3.75rem) var(--section-bottom) 0;
+  }
+  .identity { container-type: inline-size; display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+  .portrait { object-fit: cover; filter: grayscale(1); width: min(38%, 200px); aspect-ratio: 1; object-position: center 22%; border-radius: 50%; }
+  @media (width > 57rem) {
+    :global(html) {
+      /* Las dos columnas comparten los límites del contenido en escritorio. */
+      --outer-space: calc((100dvh - 52rem) / 2);
+      --nav-height: max(4rem, 9dvh, var(--outer-space) - 2rem);
+    }
+    .portfolio {
+      --section-bottom: max(5dvh, min(11dvh, 100dvh - 42rem, 30vw - 19rem), var(--outer-space));
+    }
+    header { padding-top: max(0px, var(--nav-height) - 6rem); }
+    .hero { display: flex; flex-direction: column; }
+    .intro {
+      flex: none;
+      margin-top: auto;
+      min-height: calc(100dvh - var(--nav-height) - var(--section-top) - var(--section-bottom));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+  }
+  @media (min-width: 95rem) and (min-height: 60rem) {
+    nav, .contact-links { font-size: 1.125rem; }
+    .actions, .primary { font-size: 1.05rem; }
+    .actions { gap: 1.5rem; }
+  }
+  @media (width > 57rem) and (max-height: 55rem) {
+    .identity { max-width: 53dvh; }
+    .bio { line-height: 1.45; }
+    .contact-links { display: flex; flex-wrap: wrap; column-gap: 1.5rem; }
+  }
+  @media (max-width: 71rem) {
+    .actions { font-size: .9rem; gap: .65rem; }
+    .primary { padding-inline: .65rem; font-size: .88rem; }
+  }
+  @media (57rem < width <= 62rem) {
+    .primary svg { display: none; }
+    .actions { gap: .5rem; }
+  }
+  @media (57rem < width <= 71rem) and (max-height: 55rem) {
+    .contact-links { font-size: .875rem; column-gap: .625rem; }
+    .contact-links a { gap: .3rem; }
+  }
+  @media (max-width: 57rem) {
+    .shell { display: block; }
+    header { gap: .3rem; }
+    nav { gap: clamp(.5rem, 5vw - .5rem, 1.8rem); font-size: clamp(.78rem, 3.7vw, .94rem); }
+    .hero { --intro-gap: 1rem; position: static; height: auto; min-height: calc(100dvh - var(--nav-height)); scroll-snap-align: start; padding: 2rem 0 0; border: 0; overflow: visible; }
+    .identity { align-items: center; gap: .75rem; }
+    .portrait { width: min(21%, 108px); }
+    .contact-links { display: flex; flex-wrap: wrap; column-gap: 1.5rem; }
+    h1 { width: auto; font-size: clamp(2.6rem, 8vw, 4.5rem); }
+    .role { margin-top: .75rem; }
+    :global(html) { --nav-height: 4rem; }
+  }
+  @media (max-width: 44rem) {
+    .shell { width: 90%; }
+    .actions { flex-wrap: wrap; gap: .5rem .9rem; font-size: .88rem; }
+    h1 { font-size: 10vw; }
+    .contact-links { font-size: .94rem; column-gap: 1rem; }
+    .contact-links a { gap: .45rem; }
+    .bio, .columns { font-size: 1rem; }
+    .portfolio :global(.form) { grid-template-columns: 1fr; gap: 1rem; }
+  }
+  @media (max-width: 24rem) {
+    nav { gap: clamp(.2rem, 3vw - .4rem, .5rem); }
+    .actions { gap: .6rem; font-size: .8rem; }
+    .primary { gap: .45rem; }
+  }
+  /* Mantener visibles el foco y el resultado del envío. */
+  :global(html:has(.form:focus-within, .form [data-kind])) { scroll-snap-type: none; }
+  @media (max-height: 42rem) {
+    :global(html) { scroll-snap-type: none; scroll-padding-bottom: .75rem; }
+  }
+  main :global(:is(input, textarea, button, a)) { scroll-margin-block: .5rem; }
+</style>

@@ -1,0 +1,21 @@
+<button type="button" data-theme-toggle aria-label="Tema claro" aria-pressed="false">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+    <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+    <path class="moon" d="M20.7 14a9 9 0 0 1-10.8-10.8A9 9 0 1 0 20.7 14Z"/>
+  </svg>
+</button>
+
+<style>
+  button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    min-height: 44px;
+    background: transparent;
+    border: 0;
+    padding: 0;
+  }
+  button:hover { color: var(--accent); }
+  .moon, :global(html[data-theme="light"]) .sun { display: none; }
+  :global(html[data-theme="light"]) .moon { display: inline; }
+</style>

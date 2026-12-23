@@ -1,0 +1,49 @@
+---
+import { networks, site } from "../../config/site";
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  /** Páginas que no deben aparecer en buscadores (404). */
+  noindex?: boolean;
+}
+
+const { title, description = site.description, image = "/og.png", noindex = false } = Astro.props;
+const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · ${site.role}`;
+const path = Astro.url.pathname.replace(/\.html$/, "");
+const canonical = new URL(path === "/index" ? "/" : path, Astro.site);
+const ogImage = new URL(image, Astro.site);
+
+const person = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: site.name,
+  jobTitle: site.role,
+  url: site.url,
+  address: { "@type": "PostalAddress", addressLocality: site.address.locality, addressRegion: site.address.region, addressCountry: site.address.country },
+  sameAs: Object.values(networks).map(network => network.href),
+  knowsAbout: site.knowsAbout,
+};
+---
+<title>{fullTitle}</title>
+<meta name="description" content={description} />
+{noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="sitemap" href="/sitemap-index.xml" />
+
+<meta property="og:type" content="website" />
+<meta property="og:locale" content="es_ES" />
+<meta property="og:site_name" content={site.name} />
+<meta property="og:title" content={fullTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+<meta property="og:image" content={ogImage} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="color-scheme" content="dark light" />
+
+
+<script type="application/ld+json" set:html={JSON.stringify(person)} />
