@@ -8,14 +8,14 @@ import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 
 const SOURCE = fileURLToPath(new URL(`../public${cv.href}`, import.meta.url));
-const approvedHash = "5ad7537d2e04914d9a0426c4cc41a40a8757a4647c1ae183623494c73538edba";
+const approvedHash = "67eee429ee7ed2c466dc07adee9199ff91c5197faab9b6dd67bd8ea7015c7da5";
 const gitPdf = "C:/Program Files/Git/mingw64/bin/pdftotext.exe";
 
 // Requisito de las pruebas (README): poppler-utils. Si falta, la prueba falla
 // en vez de saltarse en silencio la comprobación del texto del CV.
 function pdfText(path: string): string {
   try {
-    return execFileSync(process.platform === "win32" && existsSync(gitPdf) ? gitPdf : "pdftotext", [path, "-"], { encoding: "utf8" });
+    return execFileSync(process.platform === "win32" && existsSync(gitPdf) ? gitPdf : "pdftotext", ["-enc", "UTF-8", path, "-"], { encoding: "utf8" });
   } catch (e) {
     throw new Error(`No se pudo leer el texto del PDF con pdftotext (¿falta poppler-utils?): ${(e as Error).message}`);
   }
@@ -39,6 +39,13 @@ test("el botón de CV de la portada descarga un PDF válido", async ({ page }) =
   expect(createHash("sha256").update(bytes).digest("hex")).toBe(approvedHash);
   const text = pdfText(path);
   expect(text).toContain(site.name);
+  expect(text).toContain(site.email);
+  expect(text).toContain(site.phone);
+  expect(text).toContain("Tracasa Instrumental");
+  expect(text).toContain("MedQara Consulting");
+  // La extracción debe mantener cada categoría junto a sus tecnologías.
+  expect(text).toMatch(/Frontend\s+·\s+React/);
+  expect(text).toMatch(/Backend\s+·\s+Symfony/);
   expect(text).not.toMatch(/\[CONFIRM/i); // nunca marcas internas en el CV público
 });
 

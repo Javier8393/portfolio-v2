@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Javier Galera · Desarrollador web full stack</title>
+  <style>
+    @font-face {
+      font-family: "IBM Plex Sans";
+      src: url("../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2");
+      font-weight: 400;
+    }
+    @font-face {
+      font-family: "IBM Plex Sans";
+      src: url("../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2");
+      font-weight: 600;
+    }
+    @page { size: A4; margin: 0; }
+    * { box-sizing: border-box; }
+    body {
+      --blue: #194eae;
+      margin: auto;
+      width: 210mm;
+      padding: 13mm 16mm;
+      color: #242d3b;
+      font: 11pt/1.35 "IBM Plex Sans", Arial, sans-serif;
+      text-wrap: pretty;
+    }
+    h1, h2, h3, p, ul { margin: 0; }
+    h1, h2, h3, strong, .role { font-weight: 600; }
+    h1 { font-size: 27pt; line-height: 1.05; letter-spacing: -.045em; }
+    .role { color: var(--blue); font-size: 14pt; margin: 2pt 0 5pt; }
+    a { color: var(--blue); text-underline-offset: .15em; text-decoration-thickness: .5pt; }
+    header p:not(.role) { font-size: 10pt; line-height: 1.5; }
+    h2 {
+      font-size: 10pt;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      color: var(--blue);
+      margin: 14pt 0 5pt;
+      border-bottom: .8pt solid #abc2e5;
+      padding-bottom: 2pt;
+    }
+    h3 { font-size: 11pt; letter-spacing: -.01em; margin-bottom: 2pt; }
+    h3 span { color: #455369; font-size: 10pt; font-weight: 400; }
+    article + article { margin-top: 7pt; }
+    ul { padding-left: 14pt; }
+    li::marker { color: var(--blue); }
+    li + li, .skills p + p { margin-top: 1.5pt; }
+    .skills { font-size: 10.5pt; }
+    @media screen {
+      html { background: #e7ebf1; }
+      body { background: white; min-height: 297mm; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Javier Galera</h1>
+    <p class="role">Desarrollador web full stack</p>
+    <p>Pamplona, Navarra · +34 685 51 66 41 · gr8393@gmail.com</p>
+    <p><a href="https://mi-portfolio-javier-galera.vercel.app/">mi-portfolio-javier-galera.vercel.app</a> · <a href="https://github.com/Javier8393">github.com/Javier8393</a> · <a href="https://www.linkedin.com/in/javier-galera-473012255/">linkedin.com/in/javier-galera-473012255</a></p>
+  </header>
+  <section>
+    <h2>Perfil profesional</h2>
+    <p>Técnico superior en Desarrollo de Aplicaciones Web con experiencia en TypeScript, PHP y Python. He creado dos webs para clientes y, durante mis prácticas en Tracasa Instrumental, formé parte de un equipo de desarrollo del área de Justicia.</p>
+  </section>
+  <section>
+    <h2>Experiencia profesional</h2>
+    <article>
+      <h3>Desarrollo web para clientes <span>· 2024 – actualidad</span></h3>
+      <ul>
+        <li><strong>Ykram Studio</strong> · Creé un portfolio en español e inglés con Astro y TypeScript. Integré Cloudinary para que el ilustrador pueda publicar sus obras y actualizar las galerías por su cuenta.</li>
+        <li>Implementé el formulario de Ykram con validación en servidor, protección frente al spam con reCAPTCHA y envío de correo mediante Resend.</li>
+        <li><strong>MedQara Consulting</strong> · Desarrollé la web profesional de una consultoría del sector sanitario.</li>
+      </ul>
+    </article>
+    <article>
+      <h3>Desarrollador web en prácticas · Tracasa Instrumental <span>· 2024 · 3 meses</span></h3>
+      <ul>
+        <li>Aprendí AngularJS y desarrollé una función que localizaba vídeos judiciales en distintas ubicaciones para que el usuario pudiera descargarlos sin conocer la ruta de cada archivo.</li>
+        <li>Me formé en SQL y colaboré en la mejora de la wiki interna. Durante las prácticas organizamos el trabajo con Scrum y aplicamos principios Lean.</li>
+      </ul>
+    </article>
+  </section>
+  <section>
+    <h2>Proyectos destacados</h2>
+    <article>
+      <h3>Master Roll · Gestor de partidas de rol <span>· Proyecto personal · 2026</span></h3>
+      <p>Definí las reglas del juego y diseñé la base de datos en PostgreSQL. Desarrollé una API con Django REST Framework y una interfaz con React y TypeScript para crear personajes, organizar campañas y actualizar las estadísticas durante la partida. Probé las reglas de cálculo con pytest.</p>
+    </article>
+    <article>
+      <h3>Gestor de transporte adaptado <span>· Proyecto final de DAW · 2024</span></h3>
+      <p>A partir de mi experiencia como chófer en un centro de día, desarrollé una aplicación con PHP, Symfony, Doctrine, Twig y SQLite para asignar vehículos y ordenar las paradas por horario. Cada pasajero puede tener rutas y vehículos distintos para la ida y la vuelta.</p>
+    </article>
+  </section>
+  <section class="skills">
+    <h2>Competencias técnicas</h2>
+    <p><strong>Lenguajes</strong> · TypeScript, JavaScript, PHP, Python y SQL</p>
+    <p><strong>Frontend</strong> · React, Astro, Next.js, AngularJS, HTML, CSS y Tailwind CSS</p>
+    <p><strong>Backend</strong> · Symfony, Django REST Framework, Node.js y diseño de APIs REST</p>
+    <p><strong>Bases de datos y ORM</strong> · PostgreSQL, SQLite, Doctrine y Drizzle</p>
+    <p><strong>Herramientas y pruebas</strong> · Git, GitHub, Docker Compose, Vercel, Playwright y pytest</p>
+    <p><strong>Metodologías</strong> · Desarrollo ágil con Scrum y principios Lean</p>
+  </section>
+  <section>
+    <h2>Formación académica</h2>
+    <h3>Técnico Superior en Desarrollo de Aplicaciones Web (DAW) <span>· 2024</span></h3>
+    <p>Politécnico de Estella · Modalidad a distancia · Calificación del proyecto final <strong>9/10</strong></p>
+  </section>
+</body>
+</html>
